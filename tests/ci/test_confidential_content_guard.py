@@ -233,11 +233,9 @@ def test_binary_blob_terms_are_not_discarded(tmp_path: Path, term: str) -> None:
 
 
 ACCEPTED_IDENTITY_KEY = "BOOLEY_LEAK_GUARD_ACCEPTED_IDENTITY_COMMITS"
-# The commits on main published with an identity outside the allowlist.
-ACCEPTED_MAIN_COMMITS = (
-    "799678ec8764db76b062f0ccecd7bc1e9e5174c3",
-    "297b3bb6a2776d80772b431211e3e60592e4c897",
-)
+# The commits on main published with an identity outside the allowlist before
+# this check existed.
+ACCEPTED_MAIN_COMMIT_COUNT = 22
 
 
 def _audit(
@@ -267,7 +265,10 @@ def test_workflow_accepts_the_known_main_commit_in_the_audit_only() -> None:
 
     assert text.count(f"{ACCEPTED_IDENTITY_KEY}: |") == 1
     audit_step = text.split("- name: Scan complete main history", 1)[1].split("- name:", 1)[0]
-    assert all(sha in audit_step for sha in ACCEPTED_MAIN_COMMITS)
+    block = audit_step.split(f"{ACCEPTED_IDENTITY_KEY}: |", 1)[1].split("run:", 1)[0]
+    commits = block.split()
+    assert len(commits) == len(set(commits)) == ACCEPTED_MAIN_COMMIT_COUNT
+    assert all(len(sha) == 40 and set(sha) <= set("0123456789abcdef") for sha in commits)
 
 
 def test_accepted_commit_identity_passes_the_audit(tmp_path: Path) -> None:

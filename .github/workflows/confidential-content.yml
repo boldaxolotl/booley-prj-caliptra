@@ -73,12 +73,33 @@ jobs:
             363449203+booley-release[[]bot[]]@users.noreply.github.com
           BOOLEY_LEAK_GUARD_CONFIG_B64: ${{ secrets.BOOLEY_LEAK_GUARD_CONFIG_B64 }}
           # Commits already on main whose author or committer identity is
-          # outside the allowlist. main's history is never rewritten, so only
-          # their identity check is waived; their content is still scanned.
-          # PR scans never see these commits, so this list is for the audit only.
+          # outside the allowlist: every such commit made before this check
+          # existed. main's history is never rewritten, so only their identity
+          # check is waived; their content is still scanned. PR scans never
+          # see these commits, so this list is for the audit only.
           BOOLEY_LEAK_GUARD_ACCEPTED_IDENTITY_COMMITS: |
+            ca574a315dbcd5f297a93020f8b33f78db2b0f1f
+            6acf3bd2d2612e54f43fba4f88ba71ced795b75f
+            2fca44f844a84bd28b76f98cb4716213d6af2829
+            bae858869c55f7b298116e3d06e751053e3a3623
+            117ce9e563b842fbce09ef483f3df70617461a2b
+            6510755cc75b864998a65e566224b1b7ec1c4799
             799678ec8764db76b062f0ccecd7bc1e9e5174c3
+            5feb03c8e7052c676a6a8d043913ece28f71a8f3
+            0b7a4d633064c05a89317666ac346afd5b8a2c29
+            ec2c711963d81ba55c8c0869d93f67b6bf597790
+            fa2fa6e7c6e5cdf1c41393e01c6afca10ecb703d
+            a787e9767c6e2a7bd8f4f31fd5b4b58cd5921646
+            ccd7f4c416d93ab6eeb4bb3e4dc68f9553971323
+            33d758a1b0f51caf75644ab61e592965089a6613
+            a3f969d55ec3f9889a828745003ee3fa6e163690
+            b4ff85777946f9cf269aa91e313c91774f76bf5e
+            6aeb1d2535e69510880765e44f495dccb1b8bd3d
+            1c72147c0e67f7c0c77347359b509a1266aafe30
+            5a40da8fd572970c0ac7f4f66a1c1a6c2f2670f1
             297b3bb6a2776d80772b431211e3e60592e4c897
+            f7ee7834d6ed6bc6f34549f6cbaa851747b0dd58
+            a2e99cd611b5e003d497b7ac64b2d75231e1f296
         run: >-
           python .github/scripts/confidential_content_guard.py
           --repo . audit --rev HEAD
