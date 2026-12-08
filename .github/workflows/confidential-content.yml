@@ -1,0 +1,123 @@
+name: Confidential content
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  confidential-content:
+    name: confidential-content
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # pull_request_target keeps the workflow and scanner on the trusted base
+      # revision. Do not check out or execute files from the pull request.
+      - name: Check out trusted scanner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # A manual run may be dispatched from any ref, but its contract is
+          # to audit main. Push and PR-target runs retain their event SHA.
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.sha }}
+
+      - name: Record checked-out commit
+        id: checked_out
+        run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Fetch pull-request commit
+        if: github.event_name == 'pull_request_target'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/confidential-content/head"
+          test "$(git rev-parse refs/confidential-content/head)" = "${HEAD_SHA}"
+
+      - name: Scan pull-request commits
+        if: github.event_name == 'pull_request_target'
+        id: scan-pr
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # The booley-release GitHub App opens automated release PRs in this
+          # repo (boldaxolotl/booley#3831). Trust its exact bot commit email in
+          # addition to the secret config's allowed_authors; commit content is
+          # still scanned and every other identity is checked normally.
+          BOOLEY_LEAK_GUARD_ALLOWED_AUTHORS: |
+            363449203+booley-release[[]bot[]]@users.noreply.github.com
+          BOOLEY_LEAK_GUARD_CONFIG_B64: ${{ secrets.BOOLEY_LEAK_GUARD_CONFIG_B64 }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s %s %s %s\n' \
+            refs/confidential-content/head "${HEAD_SHA}" \
+            refs/heads/main "${BASE_SHA}" \
+            | python .github/scripts/confidential_content_guard.py --repo . pre-push
+
+      - name: Scan complete main history
+        if: github.event_name != 'pull_request_target'
+        id: scan-main
+        continue-on-error: true
+        env:
+          # The booley-release GitHub App opens automated release PRs in this
+          # repo (boldaxolotl/booley#3831). Trust its exact bot commit email in
+          # addition to the secret config's allowed_authors; commit content is
+          # still scanned and every other identity is checked normally.
+          BOOLEY_LEAK_GUARD_ALLOWED_AUTHORS: |
+            363449203+booley-release[[]bot[]]@users.noreply.github.com
+          BOOLEY_LEAK_GUARD_CONFIG_B64: ${{ secrets.BOOLEY_LEAK_GUARD_CONFIG_B64 }}
+          # Commits already on main whose author or committer identity is
+          # outside the allowlist. main's history is never rewritten, so only
+          # their identity check is waived; their content is still scanned.
+          # PR scans never see these commits, so this list is for the audit only.
+          BOOLEY_LEAK_GUARD_ACCEPTED_IDENTITY_COMMITS: |
+            799678ec8764db76b062f0ccecd7bc1e9e5174c3
+            297b3bb6a2776d80772b431211e3e60592e4c897
+        run: >-
+          python .github/scripts/confidential_content_guard.py
+          --repo . audit --rev HEAD
+
+      # pull_request_target runs from trusted main, so its native check run is
+      # attached to main. Publish the required status on the exact PR head.
+      - name: Publish scan status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_OUT_SHA: ${{ steps.checked_out.outputs.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_OUTCOME: ${{ steps.scan-pr.outcome }}
+          PUSH_OUTCOME: ${{ steps.scan-main.outcome }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = pull_request_target ]; then
+            target_sha="${PR_HEAD_SHA}"
+            outcome="${PR_OUTCOME}"
+          else
+            target_sha="${CHECKED_OUT_SHA:-${GITHUB_SHA}}"
+            outcome="${PUSH_OUTCOME}"
+          fi
+          if [ "${outcome}" = success ]; then
+            state=success
+            description='No confidential content found'
+          else
+            state=failure
+            description='Confidential-content scan failed'
+          fi
+          gh api --method POST \
+            "repos/${GITHUB_REPOSITORY}/statuses/${target_sha}" \
+            -f state="${state}" \
+            -f context=confidential-content \
+            -f description="${description}" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+      - name: Enforce scan result
+        if: >-
+          always() &&
+          steps.scan-pr.outcome != 'success' &&
+          steps.scan-main.outcome != 'success'
+        run: exit 1
