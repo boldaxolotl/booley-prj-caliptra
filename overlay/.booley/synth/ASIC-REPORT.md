@@ -98,8 +98,8 @@ synthesized as about 25k flops and the numbers above do not reproduce.
 
 ## Synthesis adapters
 
-`cores/caliptra_synth.core` depends on the reusable design list in
-`cores/caliptra_rtl.core` and adds:
+`caliptra_synth.core` depends on the reusable design list in
+`caliptra_rtl.core` and adds:
 
 - `synth/caliptra_synth_wrapper.sv`, which flattens Caliptra's interface ports;
 - `synth/nangate45_icg.sv`, which maps the Caliptra and VeeR technology seams

@@ -1,10 +1,10 @@
 """Generate the FuseSoC cores for Caliptra from the upstream VF filelists.
 
-Writes two CAPI=2 cores under ``.booley/cores/``:
+Writes two CAPI=2 cores at the Project Root:
 
 - ``caliptra_rtl.core`` (``local:caliptra:rtl:1``): the reusable design RTL
   and its include headers, from ``src/integration/config/caliptra_top.vf``.
-  ``cores/caliptra_synth.core`` (hand-written) also depends on it.
+  ``caliptra_synth.core`` (hand-written) also depends on it.
 - ``caliptra_booley.core`` (``local:caliptra:booley:1``): the Booley adapter
   with the ``sim_caliptra`` and ``lint_caliptra`` Verilator Targets. It adds
   the testbench files from ``caliptra_top_tb.vf`` that are not in the RTL
@@ -27,8 +27,8 @@ import yaml
 
 # The Caliptra checkout: this file lives at <root>/.booley/scripts/.
 ROOT = Path(__file__).resolve().parents[2]
-COMMON_OUT = ROOT / ".booley/cores/caliptra_rtl.core"
-ADAPTER_OUT = ROOT / ".booley/cores/caliptra_booley.core"
+COMMON_OUT = ROOT / "caliptra_rtl.core"
+ADAPTER_OUT = ROOT / "caliptra_booley.core"
 
 
 def resolve(line: str) -> str:
