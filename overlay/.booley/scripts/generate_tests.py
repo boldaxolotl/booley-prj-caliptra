@@ -122,12 +122,12 @@ HEADER_LINES = [
 ]
 
 
-# Block-level ECC Target (cores/caliptra_ecc.core), appended verbatim after
+# Block-level ECC Target (caliptra_ecc.core), appended verbatim after
 # the sim_caliptra section. Hand-maintained: it does not depend on upstream
 # test manifests.
 SIM_ECC_SECTION = """\
 [sim_ecc]
-# Block-level ecc_top_tb (cores/caliptra_ecc.core), patched by
+# Block-level ecc_top_tb (caliptra_ecc.core), patched by
 # patches/0005: +ECC_TEST=<op> runs one operation per vector and prints
 # "[SIM_CYCLES] <op> <cycles>" (worst case over the vectors run).
 # keygen/sign/verify/ecdh: that operation on each of the 10 shipped vectors;

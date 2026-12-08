@@ -94,7 +94,7 @@ would build it from about 25k flops. The patch adds a hook: when the
 `USER_ECC_RAM_TDP` macro is defined, the module it names is instantiated
 instead, with the same parameters and ports.
 
-`cores/caliptra_synth.core` defines the macro as
+`caliptra_synth.core` defines the macro as
 `caliptra_ecc_ram_tdp_timing_surrogate`
 ([`synth/ecc_ram_tdp_timing_surrogate.sv`](../synth/ecc_ram_tdp_timing_surrogate.sv)),
 a synthesis-only stand-in that keeps the RAM's timing endpoints but not its

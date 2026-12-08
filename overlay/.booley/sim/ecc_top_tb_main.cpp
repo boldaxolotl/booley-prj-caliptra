@@ -10,7 +10,7 @@
 //     dump goes to sim.vcd / sim.fst.
 //   - Coverage: Booley's coverage build defines VM_COVERAGE and links
 //     booley_coverage.h; the database is written once, after $finish
-//     (custom_main_hooks: [write_hook] in cores/caliptra_ecc.core).
+//     (custom_main_hooks: [write_hook] in caliptra_ecc.core).
 #if VM_COVERAGE
 #include "booley_coverage.h"
 #endif

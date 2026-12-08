@@ -20,9 +20,6 @@ provisioning = "host"
 [jobs.seats]
 vivado = 1
 
-[stealth]
-enabled = true
-
 [flows.sim]
 enabled = true
 pass_sentinels = ["* TESTCASE PASSED", "* TEST PASSED"]
