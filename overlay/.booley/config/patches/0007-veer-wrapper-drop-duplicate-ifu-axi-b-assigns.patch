@@ -1,0 +1,39 @@
+From 30e88efbd660b7a5477645712c29cd6bfae1c676 Mon Sep 17 00:00:00 2001
+From: "A.R." <boldaxolotl@proton.me>
+Date: Wed, 16 Dec 2026 04:04:37 +0400
+Subject: [PATCH] Drop duplicate ifu_axi_bvalid/bresp/bid tie-offs in
+ el2_veer_wrapper
+
+Inside the RV_BUILD_AHB_LITE block of el2_veer_wrapper.sv, the internal
+wires ifu_axi_bvalid, ifu_axi_bresp, and ifu_axi_bid are tied to '0
+twice: once alongside the other IFU AXI signals (lines 712-714) and a
+second time at the end of the same block (lines 849-851).
+
+Yosys flags those duplicate continuous assignments as three unwaivable
+multi_driven synthesis failures. Remove the second set so each IFU AXI
+tie-off wire has a single driver; behavior is unchanged.
+---
+ src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv | 5 +----
+ 1 file changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv b/src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv
+index ec23996..f114f17 100644
+--- a/src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv
++++ b/src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv
+@@ -843,12 +843,9 @@ import el2_pkg::*;
+    wire                         dma_axi_rlast;
+ 
+    assign                       dma_axi_rready = 1'b0;
+-   // AXI
++   // AXI (ifu_axi_bvalid/bresp/bid are already tied off above in this RV_BUILD_AHB_LITE block)
+    assign ifu_axi_awready = 1'b1;
+    assign ifu_axi_wready = 1'b1;
+-   assign ifu_axi_bvalid = '0;
+-   assign ifu_axi_bresp[1:0] = '0;
+-   assign ifu_axi_bid[pt.IFU_BUS_TAG-1:0] = '0;
+  
+    /*pragma coverage on*/
+ 
+-- 
+2.53.0
+

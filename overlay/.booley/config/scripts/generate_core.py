@@ -14,7 +14,7 @@ Writes two CAPI=2 cores at the Project Root:
 Rerun after an upstream filelist, include-directory, or ``.vlt`` change.
 From the Caliptra checkout root:
 
-    python3 .booley/scripts/generate_core.py
+    python3 .booley/config/scripts/generate_core.py
 
 Requires PyYAML.
 """
@@ -25,8 +25,8 @@ from pathlib import Path
 
 import yaml
 
-# The Caliptra checkout: this file lives at <root>/.booley/scripts/.
-ROOT = Path(__file__).resolve().parents[2]
+# The Caliptra checkout: this file lives at <root>/.booley/config/scripts/.
+ROOT = Path(__file__).resolve().parents[3]
 COMMON_OUT = ROOT / "caliptra_rtl.core"
 ADAPTER_OUT = ROOT / "caliptra_booley.core"
 
@@ -168,14 +168,14 @@ def main() -> None:
                 ]
                 # Project waiver for a Verilator 5.054 warning in upstream
                 # SVA; see the file's header.
-                + [{".booley/lint/caliptra_top_sva.vlt": {"file_type": "vlt"}}],
+                + [{".booley/config/lint/caliptra_top_sva.vlt": {"file_type": "vlt"}}],
             },
             # Patched Verilator main (see generate_main.py) plus the JTAG
             # DPI and TCP server C sources the upstream TB links in.
             "tb_cpp": {
                 "files": [
                     {
-                        ".booley/generated/test_caliptra_top_tb.cpp": {
+                        ".booley/config/generated/test_caliptra_top_tb.cpp": {
                             "file_type": "cppSource"
                         }
                     },

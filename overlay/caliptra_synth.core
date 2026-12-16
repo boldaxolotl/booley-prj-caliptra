@@ -7,19 +7,19 @@ filesets:
     - local:caliptra:rtl:1
   synth_wrapper:
     files:
-    - .booley/synth/caliptra_synth_wrapper.sv:
+    - .booley/config/synth/caliptra_synth_wrapper.sv:
         file_type: systemVerilogSource
   tech_cells:
     files:
-    - .booley/synth/nangate45_icg.sv:
+    - .booley/config/synth/nangate45_icg.sv:
         file_type: systemVerilogSource
   synth_memory:
     files:
-    - .booley/synth/ecc_ram_tdp_timing_surrogate.sv:
+    - .booley/config/synth/ecc_ram_tdp_timing_surrogate.sv:
         file_type: systemVerilogSource
   constraints:
     files:
-    - .booley/synth/caliptra.sdc:
+    - .booley/config/synth/caliptra.sdc:
         file_type: SDC
 targets:
   synth_caliptra:
