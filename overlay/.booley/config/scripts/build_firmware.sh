@@ -2,7 +2,7 @@
 # Build and stage the firmware for one Caliptra simulation test.
 #
 # Called by Booley before each sim run, via booley.toml:
-#   [flows.sim].pre_run_commands = ['bash "$BOOLEY_DIR/scripts/build_firmware.sh"']
+#   [flows.sim].pre_run_commands = ['bash "$BOOLEY_DIR/config/scripts/build_firmware.sh"']
 #
 # Pre-Sim Commands run for every sim Target, but only the chip Target
 # (sim_caliptra) loads firmware; for any other Target this script does nothing.

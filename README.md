@@ -40,7 +40,7 @@ git switch -c booley
 cp -R ../booley-prj-caliptra/overlay/. .
 git add -A
 git commit -m "Add the Booley project"
-git am .booley/patches/*.patch
+git am .booley/config/patches/*.patch
 ```
 
 One more patch is for the `adams-bridge` submodule. Apply it inside the
@@ -49,12 +49,15 @@ baseline checkouts and worktrees get it too:
 
 ```bash
 git -C submodules/adams-bridge switch -c booley
-git -C submodules/adams-bridge am "$PWD"/.booley/patches/adams-bridge/*.patch
+git -C submodules/adams-bridge am "$PWD"/.booley/config/patches/adams-bridge/*.patch
 git commit -m "Point adams-bridge at the Verilator 5.054 fix" submodules/adams-bridge
 ```
 
-The default agent provider is Claude. To use Codex, change `[agent].provider`
-in `.booley/booley.toml` before initialization.
+Every Sandbox offers both Claude Code and Codex; in T3 Code you choose Claude
+or Codex per thread. Sign in to at least one Agent CLI first (for example,
+Claude Code / an Anthropic API key, or `codex login` / an OpenAI API key).
+Unpinned Specialists run on whichever CLI is signed in; to pin a Specialist to
+a specific CLI, add a `[models]` entry in `.booley/config/booley.toml`.
 
 Initialize the project on the host:
 
@@ -131,7 +134,7 @@ booley session enter -- /sbin/docker-init -s -- booley flow fpga --target fpga_e
 
 ## Patches
 
-`.booley/patches/` holds five commits for the Caliptra checkout and, in
+`.booley/config/patches/` holds six commits for the Caliptra checkout and, in
 `patches/adams-bridge/`, one for its `adams-bridge` submodule. None changes RTL
 behavior.
 
@@ -143,14 +146,16 @@ behavior.
 | `0004-ecc-ram-synthesis-hook.patch` | `synth` | Lets synthesis swap the ECC operand RAM for a timing surrogate; inactive unless `USER_ECC_RAM_TDP` is defined |
 | `0005-ecc-top-tb-per-operation-tests.patch` | `sim` (`sim_ecc`) | Adds per-operation tests, `+ECC_NUM_VECTORS`, and `[SIM_CYCLES]` cycle reports to the ECC block testbench |
 | `adams-bridge/0006-piso-rate-patterns-for-verilator.patch` | `sim`, `lint` (`sim_caliptra`, `lint_caliptra`) | Drops an old Verilator-only branch whose five-element rate patterns Verilator 5.054 rejects |
+| `0007-veer-wrapper-drop-duplicate-ifu-axi-b-assigns.patch` | `synth` (`synth_caliptra`) | Removes duplicate `'0` tie-offs on `ifu_axi_bvalid`/`bresp`/`bid` in `el2_veer_wrapper.sv` that cause three `multi_driven` synthesis failures |
 
 Without them, the affected tests fail to build, synthesis reports a
-combinational loop, the ECC RAM is synthesized as flops, `sim_ecc` has no
-per-operation tests, and Verilator 5.054 stops `sim_caliptra` and `lint_caliptra`
-with `Assignment pattern with too many elements`. None is fully fixed on
-upstream `main` at `f2d4641c` (2026-11-14), whose `adams-bridge` is `753d4d4c`.
-[`patches/README.md`](overlay/.booley/patches/README.md) explains each patch in detail, and
-each commit message repeats its explanation.
+combinational loop or `multi_driven` errors, the ECC RAM is synthesized as
+flops, `sim_ecc` has no per-operation tests, and Verilator 5.054 stops
+`sim_caliptra` and `lint_caliptra` with `Assignment pattern with too many
+elements`. None is fully fixed on upstream `main` at `f2d4641c` (2026-11-14),
+whose `adams-bridge` is `753d4d4c`.
+[`patches/README.md`](overlay/.booley/config/patches/README.md) explains each
+patch in detail, and each commit message repeats its explanation.
 
 ## Repository layout
 
@@ -160,23 +165,24 @@ each commit message repeats its explanation.
 
 | Path | Purpose |
 | --- | --- |
-| `.booley/booley.toml` | Project configuration: agent provider, Sandbox image, Flow settings |
-| `.booley/AGENTS.md` | Instructions for the AI agent working in this project |
-| `.booley/tests.toml` | Test registry for `sim_caliptra` (firmware tests) and `sim_ecc` (generated) |
+| `.booley/config/booley.toml` | Project configuration: auth mode, Sandbox image, Flow settings |
+| `.booley/config/AGENTS.md` | Instructions for the AI agent working in this project |
+| `.booley/config/tests.toml` | Test registry for `sim_caliptra` (firmware tests) and `sim_ecc` (generated) |
 | `caliptra_rtl.core` | FuseSoC core for the Caliptra RTL, built from upstream `.vf` filelists (generated) |
 | `caliptra_booley.core` | `sim_caliptra` and `lint_caliptra` Targets (generated) |
 | `caliptra_synth.core` | `synth_caliptra` Target |
 | `caliptra_ecc.core` | Block-level ECC Targets `sim_ecc`, `lint_ecc`, `synth_ecc_top`, `synth_ecc_fau`, `fpga_ecc_top` |
-| `.booley/sim/ecc_top_tb_main.cpp` | Verilator `main()` for `sim_ecc`, with trace and coverage support |
+| `.booley/config/sim/ecc_top_tb_main.cpp` | Verilator `main()` for `sim_ecc`, with trace and coverage support |
 | `caliptra_doctor_selftest.core` | Deliberately broken fixture that proves `booley doctor --deep` catches lint failures |
-| `.booley/generated/test_caliptra_top_tb.cpp` | Upstream Verilator `main()` with per-test plusargs and Booley trace-file support (generated) |
-| `.booley/scripts/` | Generators for the files above, plus `build_firmware.sh`, which builds each test's firmware before simulation |
-| `.booley/synth/` | ASIC synthesis wrappers, clock-gate and RAM adapters, SDCs, the `fpga_ecc_top` XDC and SystemVerilog shim, and [`ASIC-REPORT.md`](overlay/.booley/synth/ASIC-REPORT.md) |
-| `.booley/lint/` | Project Verilator waiver for one upstream assertion; `generate_core.py` adds it to `sim_caliptra` and `lint_caliptra` |
-| `.booley/selftest/` | Bad-input fixtures for Doctor's fail-path checks |
-| `.booley/patches/` | Caliptra and `adams-bridge` patches and their [explanations](overlay/.booley/patches/README.md) |
-| `.booley/doctor-waivers.toml` | Reviewed Doctor waiver for the known synthesis hold-slack warning |
-| `.booley/runs/sim/` | Simulation working directory; its contents are ignored |
+| `.booley/config/generated/test_caliptra_top_tb.cpp` | Upstream Verilator `main()` with per-test plusargs and Booley trace-file support (generated) |
+| `.booley/config/scripts/` | Generators for the files above, plus `build_firmware.sh`, which builds each test's firmware before simulation |
+| `.booley/config/synth/` | ASIC synthesis wrappers, clock-gate and RAM adapters, SDCs, the `fpga_ecc_top` XDC and SystemVerilog shim, and [`ASIC-REPORT.md`](overlay/.booley/config/synth/ASIC-REPORT.md) |
+| `.booley/config/lint/` | Project Verilator waiver for one upstream assertion; `generate_core.py` adds it to `sim_caliptra` and `lint_caliptra` |
+| `.booley/config/selftest/` | Bad-input fixtures for Doctor's fail-path checks |
+| `.booley/config/patches/` | Caliptra and `adams-bridge` patches and their [explanations](overlay/.booley/config/patches/README.md) |
+| `.booley/config/doctor-waivers.toml` | Reviewed Doctor waiver for the known synthesis hold-slack warning |
+| `.booley/config/runs/sim/` | Simulation working directory; its generated contents are ignored |
+| `.booley/common/handoffs/` | Retained working notes from earlier coverage runs (untracked in Caliptra via `.booley/common/.gitignore`) |
 
 ### Regenerating
 
@@ -184,10 +190,10 @@ The generated files track the tested Caliptra commit. After moving to another
 commit, rerun the generators from the Caliptra root and review the diff:
 
 ```bash
-python3 .booley/scripts/generate_core.py
-python3 .booley/scripts/generate_tests.py
-python3 .booley/scripts/generate_main.py
-python3 .booley/synth/generate_wrapper.py
+python3 .booley/config/scripts/generate_core.py
+python3 .booley/config/scripts/generate_tests.py
+python3 .booley/config/scripts/generate_main.py
+python3 .booley/config/synth/generate_wrapper.py
 ```
 
 `generate_tests.py` asserts the upstream test counts, so it fails loudly when
@@ -203,7 +209,7 @@ the test suite changes. Update its exclusion lists after checking the new tests.
   hold repair). The Booley 0.3.0 rerun completed in 42 minutes with the
   reviewed SDC fanout workaround for
   [#1332](https://github.com/boldaxolotl/booley/issues/1332).
-  See [`synth/ASIC-REPORT.md`](overlay/.booley/synth/ASIC-REPORT.md).
+  See [`synth/ASIC-REPORT.md`](overlay/.booley/config/synth/ASIC-REPORT.md).
 
 ## License
 

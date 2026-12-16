@@ -17,7 +17,7 @@ each with its blocker, so they remain visible.
 Rerun after an upstream test-manifest change (tests added, removed, or
 renamed, or an L0 regression list edit). From the Caliptra checkout root:
 
-    python3 .booley/scripts/generate_tests.py
+    python3 .booley/config/scripts/generate_tests.py
 
 Requires PyYAML.
 """
@@ -192,8 +192,8 @@ def l0_suite_order(root: Path) -> list[str]:
 
 
 def main() -> None:
-    # The Caliptra checkout: this file lives at <root>/.booley/scripts/.
-    root = Path(__file__).resolve().parents[2]
+    # The Caliptra checkout: this file lives at <root>/.booley/config/scripts/.
+    root = Path(__file__).resolve().parents[3]
     suite_root = root / "src/integration/test_suites"
     ci = l0_suite_order(root)
     # Test names are YAML stems, so the DMA AES KV variants
@@ -213,7 +213,7 @@ def main() -> None:
     ordered = [name for name in candidate_order if name not in UNQUALIFIED_REASONS]
     assert len(ordered) == EXPECTED_REGISTERED
 
-    out = root / ".booley/tests.toml"
+    out = root / ".booley/config/tests.toml"
     lines = list(HEADER_LINES)
     lines += [f'  "{name}",' for name in ordered]
     lines += [

@@ -24,15 +24,16 @@ findings.jsonl
 reports/
 
 # Synthesis reports written next to the adapters.
-synth/report/
+config/synth/report/
 
-# Simulations run inside runs/sim ([flows.sim].run_cwd in booley.toml), which
-# collects firmware images, plusargs, and waveforms. Track only the empty
-# directory so it exists in a fresh clone.
-/runs/*
-!/runs/sim/
-/runs/sim/*
-!/runs/sim/.gitkeep
+# Simulations run inside config/runs/sim ([flows.sim].run_cwd in booley.toml),
+# which collects firmware images, plusargs, and waveforms. Track only the
+# directory marker and test-vector symlink so it exists in a fresh clone.
+/config/runs/*
+!/config/runs/sim/
+/config/runs/sim/*
+!/config/runs/sim/.gitkeep
+!/config/runs/sim/ecc_drbg_mbedtls.hex
 
 # Added by booley init — transient Booley state.
 goals/*/

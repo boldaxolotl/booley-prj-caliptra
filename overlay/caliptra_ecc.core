@@ -373,7 +373,7 @@ filesets:
   ecc_tb_cpp:
     # C++ main: advances --timing time, traces, and writes coverage.
     files:
-    - .booley/sim/ecc_top_tb_main.cpp:
+    - .booley/config/sim/ecc_top_tb_main.cpp:
         file_type: cppSource
     tags:
     - tb
@@ -388,19 +388,19 @@ filesets:
     - tb
   tech_cells:
     files:
-    - .booley/synth/nangate45_icg.sv:
+    - .booley/config/synth/nangate45_icg.sv:
         file_type: systemVerilogSource
   synth_memory:
     files:
-    - .booley/synth/ecc_ram_tdp_timing_surrogate.sv:
+    - .booley/config/synth/ecc_ram_tdp_timing_surrogate.sv:
         file_type: systemVerilogSource
   fau_wrapper:
     files:
-    - .booley/synth/ecc_fau_synth_wrapper.sv:
+    - .booley/config/synth/ecc_fau_synth_wrapper.sv:
         file_type: systemVerilogSource
   constraints:
     files:
-    - .booley/synth/ecc_top.sdc:
+    - .booley/config/synth/ecc_top.sdc:
         file_type: SDC
   fpga_sha512_constants:
     # fpga_ecc_top only: hmac_drbg's SHA-512 core instantiates the two
@@ -414,11 +414,11 @@ filesets:
     - src/sha512/rtl/sha512_k_constants.v:
         file_type: systemVerilogSource
         is_include_file: true
-    - .booley/synth/sha512_constants_sv_shim.sv:
+    - .booley/config/synth/sha512_constants_sv_shim.sv:
         file_type: systemVerilogSource
   fpga_constraints:
     files:
-    - .booley/synth/ecc_top.xdc:
+    - .booley/config/synth/ecc_top.xdc:
         file_type: xdc
 targets:
   # Upstream ecc_top_tb on Verilator. Tests (tests.toml): one operation per

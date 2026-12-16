@@ -1,12 +1,12 @@
 # Caliptra patches
 
-This project needs five small commits on top of Caliptra RTL commit
+This project needs six small commits on top of Caliptra RTL commit
 [`e379800c`](https://github.com/chipsalliance/caliptra-rtl/commit/e379800c5467379386f96a9a51a539bd662b608a).
 Apply them from the Caliptra checkout root:
 
 ```bash
 git switch -c booley
-git am .booley/patches/*.patch
+git am .booley/config/patches/*.patch
 ```
 
 and one on top of its `adams-bridge` submodule at `2f15ffb1`, the commit
@@ -15,14 +15,14 @@ in Caliptra so Booley's baseline checkouts and worktrees use it:
 
 ```bash
 git -C submodules/adams-bridge switch -c booley
-git -C submodules/adams-bridge am "$PWD"/.booley/patches/adams-bridge/*.patch
+git -C submodules/adams-bridge am "$PWD"/.booley/config/patches/adams-bridge/*.patch
 git commit -m "Point adams-bridge at the Verilator 5.054 fix" submodules/adams-bridge
 ```
 
 None of them changes RTL behavior. Patches 0001 and 0002 let the registered
-firmware tests in `tests.toml` build and pass; 0003 and 0004 let `synth_caliptra`
-run and reproduce [`synth/ASIC-REPORT.md`](../synth/ASIC-REPORT.md); 0005 gives
-`sim_ecc` its per-operation tests; 0006 lets Verilator 5.054 build
+firmware tests in `tests.toml` build and pass; 0003, 0004, and 0007 let
+`synth_caliptra` run and reproduce [`synth/ASIC-REPORT.md`](../synth/ASIC-REPORT.md);
+0005 gives `sim_ecc` its per-operation tests; 0006 lets Verilator 5.054 build
 `sim_caliptra` and `lint_caliptra`. Each patch's commit message repeats its
 explanation.
 
@@ -146,3 +146,17 @@ The patch drops the Verilator-only branch, so every tool gets the
 four-element patterns the other tools already use. The fifth element was never
 read: `mode` is `$clog2(NUM_MODES)` = 2 bits wide, so it indexes only entries
 0 to 3. Behavior is unchanged.
+
+## 0007 – Drop duplicate `ifu_axi_bvalid`/`bresp`/`bid` tie-offs in `el2_veer_wrapper`
+
+**Needed for:** `synth` (`synth_caliptra`)
+
+Inside the `` `ifdef RV_BUILD_AHB_LITE `` block of
+`src/riscv_core/veer_el2/rtl/el2_veer_wrapper.sv`, the internal wires
+`ifu_axi_bvalid`, `ifu_axi_bresp`, and `ifu_axi_bid` are tied to `'0` twice:
+once alongside the other IFU AXI signals (lines 712–714) and a second time at
+the end of the same block (lines 849–851). Yosys reports those duplicate
+continuous assignments as three unwaivable `multi_driven` synthesis failures.
+
+The patch removes the second set of assignments so each IFU AXI tie-off wire
+has a single driver. Behavior is unchanged.
