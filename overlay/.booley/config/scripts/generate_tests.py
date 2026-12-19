@@ -172,6 +172,17 @@ one = ["+ECC_NUM_VECTORS=1"]
 default = "one"
 full = []
 one = ["+ECC_NUM_VECTORS=1"]
+
+[sim_ecc_cov]
+# Coverage-only Target for `booley measure`: runs ECC_normal_test+one only,
+# matching Goal E without instrumenting the 5 full 10-vector regression tests.
+select = "+ECC_TEST={name}"
+tests = ["ECC_normal_test"]
+
+[sim_ecc_cov.variants.ECC_normal_test]
+default = "one"
+full = []
+one = ["+ECC_NUM_VECTORS=1"]
 """
 
 def l0_suite_order(root: Path) -> list[str]:

@@ -459,6 +459,42 @@ targets:
     toplevel: ecc_top_tb
     parameters:
     - ECC_TEST_VECTOR_FILE
+  # Coverage-only Target for `booley measure`: identical to sim_ecc, scoped in
+  # tests.toml to ECC_normal_test+one so `booley measure` runs uninstrumented
+  # sim_ecc for all 6 tests and instrumented coverage on ECC_normal_test+one.
+  sim_ecc_cov:
+    flow: sim
+    flow_options:
+      tool: verilator
+      booley:
+        coverage:
+          reset_included: true
+          custom_main_hooks:
+          - write_hook
+      verilator_options:
+      - +define+CLP_ASSERT_ON
+      - +define+SIMULATION
+      - --timing
+      - --exe
+      - --timescale
+      - 1ns/1ps
+      - -Wno-WIDTH
+      - -Wno-UNOPTFLAT
+      - -Wno-LITENDIAN
+      - -Wno-CMPCONST
+      - -Wno-MULTIDRIVEN
+      - -Wno-UNPACKED
+      - -Wno-LATCH
+      - -Wno-SIDEEFFECT
+    filesets:
+    - ecc_rtl
+    - ecc_rtl_verilog
+    - ecc_tb
+    - ecc_tb_cpp
+    - ecc_tb_vectors
+    toplevel: ecc_top_tb
+    parameters:
+    - ECC_TEST_VECTOR_FILE
   # Verilator lint of the ECC RTL alone (no testbench). Upstream RTL has
   # only WIDTH* and CMPCONST warnings, which lint_caliptra also waives.
   lint_ecc:

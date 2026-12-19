@@ -1,0 +1,36 @@
+# metrics.toml - Target Metrics that `booley measure` checks for the Caliptra
+# ECC area task. `booley cheat --metrics` explains the schema.
+#
+# Note: `sim_caliptra` is intentionally omitted here because a `[sim_caliptra.sim]`
+# table runs the entire chip test suite; run the three ECC chip quick-check tests
+# directly with `sim` on `sim_caliptra`.
+
+[defaults.sim]
+tests_failed_max = 0
+
+[synth_ecc_top.synth]
+area_kge_max = 426.2
+fmax_mhz_min = 169.2
+
+[synth_ecc_fau.synth]
+area_kge_max = 178.8
+fmax_mhz_min = 207.0
+
+[sim_ecc.sim]
+tests_failed_max = 0
+"keygen.cycle_count_max" = 791642
+"sign.cycle_count_max" = 810675
+"verify.cycle_count_max" = 1056445
+"ecdh.cycle_count_max" = 789163
+
+# Scoped to `sim_ecc_cov` (ECC_normal_test+one in tests.toml) so `booley measure`
+# runs uninstrumented `sim_ecc.sim` for all 6 tests and instrumented coverage
+# only on ECC_normal_test+one (matching Goal E).
+[sim_ecc_cov.coverage]
+line_coverage_min = 96.58
+branch_coverage_min = 75.18
+toggle_coverage_min = 86.97
+
+[lint_ecc.lint]
+warnings_max = 0
+errors_max = 0
